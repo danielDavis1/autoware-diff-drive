@@ -1,0 +1,40 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>pb2025_autoware_bringup</name>
+  <version>0.1.0</version>
+  <description>PB2025 Autoware bringup for Mid360, GNSS, and cmd_vel chassis integration.</description>
+
+  <maintainer email="maintainer@example.com">Codex</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_python</buildtool_depend>
+
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>autoware_ekf_localizer</exec_depend>
+  <exec_depend>autoware_gnss_poser</exec_depend>
+  <exec_depend>autoware_launch</exec_depend>
+  <exec_depend>autoware_localization_msgs</exec_depend>
+  <exec_depend>autoware_map_loader</exec_depend>
+  <exec_depend>autoware_ndt_scan_matcher</exec_depend>
+  <exec_depend>autoware_perception_msgs</exec_depend>
+  <exec_depend>autoware_pose_initializer</exec_depend>
+  <exec_depend>autoware_vehicle_msgs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>launch_xml</exec_depend>
+  <exec_depend>livox_ros_driver2</exec_depend>
+  <exec_depend>loam_interface</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
+  <exec_depend>pb2025_control_bridge</exec_depend>
+  <exec_depend>pb2025_sensor_bringup</exec_depend>
+  <exec_depend>point_lio</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>sensor_scan_generation</exec_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

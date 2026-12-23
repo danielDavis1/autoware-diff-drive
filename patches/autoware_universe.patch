@@ -1,0 +1,26 @@
+diff --git a/control/autoware_trajectory_follower_node/param/lateral/mpc.param.yaml b/control/autoware_trajectory_follower_node/param/lateral/mpc.param.yaml
+index 1d30a28d0..37cd8bf1c 100644
+--- a/control/autoware_trajectory_follower_node/param/lateral/mpc.param.yaml
++++ b/control/autoware_trajectory_follower_node/param/lateral/mpc.param.yaml
+@@ -61,7 +61,7 @@
+     stop_state_entry_ego_speed: 0.001
+     stop_state_entry_target_speed: 0.001
+     converged_steer_rad: 0.1
+-    keep_steer_control_until_converged: true
++    keep_steer_control_until_converged: false
+     new_traj_duration_time: 1.0
+     new_traj_end_dist: 0.3
+     mpc_converged_threshold_rps:  0.01 # threshold of mpc convergence check [rad/s]
+diff --git a/control/autoware_trajectory_follower_node/param/longitudinal/pid.param.yaml b/control/autoware_trajectory_follower_node/param/longitudinal/pid.param.yaml
+index f3139308d..ca01c0304 100644
+--- a/control/autoware_trajectory_follower_node/param/longitudinal/pid.param.yaml
++++ b/control/autoware_trajectory_follower_node/param/longitudinal/pid.param.yaml
+@@ -6,7 +6,7 @@
+     enable_overshoot_emergency: true
+     enable_large_tracking_error_emergency: true
+     enable_slope_compensation: true
+-    enable_keep_stopped_until_steer_convergence: true
++    enable_keep_stopped_until_steer_convergence: false
+ 
+     # state transition
+     drive_state_stop_dist: 0.5

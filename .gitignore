@@ -1,0 +1,11 @@
+build/
+install/
+log/
+__pycache__/
+*.pyc
+*.pcd
+*.osm
+*.db3
+*.mcap
+mid360.json
+migration-private*

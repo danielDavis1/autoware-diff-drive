@@ -1,0 +1,733 @@
+diff --git a/autoware_launch/config/control/trajectory_follower/lateral/mpc.param.yaml b/autoware_launch/config/control/trajectory_follower/lateral/mpc.param.yaml
+index 1d30a28..37cd8bf 100644
+--- a/autoware_launch/config/control/trajectory_follower/lateral/mpc.param.yaml
++++ b/autoware_launch/config/control/trajectory_follower/lateral/mpc.param.yaml
+@@ -61,7 +61,7 @@
+     stop_state_entry_ego_speed: 0.001
+     stop_state_entry_target_speed: 0.001
+     converged_steer_rad: 0.1
+-    keep_steer_control_until_converged: true
++    keep_steer_control_until_converged: false
+     new_traj_duration_time: 1.0
+     new_traj_end_dist: 0.3
+     mpc_converged_threshold_rps:  0.01 # threshold of mpc convergence check [rad/s]
+diff --git a/autoware_launch/config/control/trajectory_follower/longitudinal/pid.param.yaml b/autoware_launch/config/control/trajectory_follower/longitudinal/pid.param.yaml
+index 9dfa666..8e51b2b 100644
+--- a/autoware_launch/config/control/trajectory_follower/longitudinal/pid.param.yaml
++++ b/autoware_launch/config/control/trajectory_follower/longitudinal/pid.param.yaml
+@@ -6,12 +6,12 @@
+     enable_overshoot_emergency: false
+     enable_large_tracking_error_emergency: true
+     enable_slope_compensation: true
+-    enable_keep_stopped_until_steer_convergence: true
++    enable_keep_stopped_until_steer_convergence: false
+ 
+     # state transition
+-    drive_state_stop_dist: 0.5
++    drive_state_stop_dist: 0.1
+     drive_state_offset_stop_dist: 1.0
+-    stopping_state_stop_dist: 0.49
++    stopping_state_stop_dist: 0.05
+     stopped_state_entry_duration_time: 0.1
+     stopped_state_entry_vel: 0.01
+     stopped_state_entry_acc: 0.1
+diff --git a/autoware_launch/config/perception/obstacle_segmentation/ground_segmentation/ground_segmentation.param.yaml b/autoware_launch/config/perception/obstacle_segmentation/ground_segmentation/ground_segmentation.param.yaml
+index ad47d9e..c860ffb 100644
+--- a/autoware_launch/config/perception/obstacle_segmentation/ground_segmentation/ground_segmentation.param.yaml
++++ b/autoware_launch/config/perception/obstacle_segmentation/ground_segmentation/ground_segmentation.param.yaml
+@@ -9,7 +9,7 @@
+         max_x: 150.0
+         min_y: -70.0
+         max_y: 70.0
+-        margin_max_z: 0.0  # to extend the crop box max_z from vehicle_height
++        margin_max_z: 2.0  # to extend the crop box max_z from vehicle_height
+         margin_min_z: -2.5 # to extend the crop box min_z from ground
+         negative: False
+         processing_time_threshold_sec: 0.01
+diff --git a/autoware_launch/config/planning/preset/default_preset.yaml b/autoware_launch/config/planning/preset/default_preset.yaml
+index 288513f..1ef5cce 100644
+--- a/autoware_launch/config/planning/preset/default_preset.yaml
++++ b/autoware_launch/config/planning/preset/default_preset.yaml
+@@ -165,3 +165,6 @@ launch:
+   - arg:
+       name: launch_remaining_distance_time_calculator
+       default: "true"
++  - arg:
++      name: launch_planning_evaluator
++      default: "true"
+diff --git a/autoware_launch/config/planning/scenario_planning/lane_driving/motion_planning/autoware_path_optimizer/path_optimizer.param.yaml b/autoware_launch/config/planning/scenario_planning/lane_driving/motion_planning/autoware_path_optimizer/path_optimizer.param.yaml
+index db89a81..5f97567 100644
+--- a/autoware_launch/config/planning/scenario_planning/lane_driving/motion_planning/autoware_path_optimizer/path_optimizer.param.yaml
++++ b/autoware_launch/config/planning/scenario_planning/lane_driving/motion_planning/autoware_path_optimizer/path_optimizer.param.yaml
+@@ -3,7 +3,7 @@
+     option:
+       enable_skip_optimization: false                              # skip elastic band and model predictive trajectory
+       enable_reset_prev_optimization: false                        # If true, optimization has no fix constraint to the previous result.
+-      enable_outside_drivable_area_stop: true                      # stop if the ego's trajectory footprint is outside the drivable area
++      enable_outside_drivable_area_stop: false                      # stop if the ego's trajectory footprint is outside the drivable area
+       use_footprint_polygon_for_outside_drivable_area_check: false # If false, only the footprint's corner points are considered.
+ 
+       debug:
+diff --git a/autoware_launch/config/planning/scenario_planning/lane_driving/motion_planning/motion_velocity_planner/obstacle_stop.param.yaml b/autoware_launch/config/planning/scenario_planning/lane_driving/motion_planning/motion_velocity_planner/obstacle_stop.param.yaml
+index 2350fa2..067b50b 100644
+--- a/autoware_launch/config/planning/scenario_planning/lane_driving/motion_planning/motion_velocity_planner/obstacle_stop.param.yaml
++++ b/autoware_launch/config/planning/scenario_planning/lane_driving/motion_planning/motion_velocity_planner/obstacle_stop.param.yaml
+@@ -54,7 +54,7 @@
+       obstacle_filtering: # All parameters under this namespace can be set for each object type. If you want to set a value different from the default, please add a line.
+         check_inside: # If true, the planner checks if the obstacle is inside the ego's footprint; can be tuned for each object type
+           default: true
+-          pointcloud: false
++          pointcloud: true
+         check_outside: # If true, the planner checks if the obstacle is outside the ego's footprint. pointcloud obstacles are not supported.
+           default: true
+           unknown: false
+diff --git a/autoware_launch/config/system/component_state_monitor/topics.yaml b/autoware_launch/config/system/component_state_monitor/topics.yaml
+index 2a83b2a..5e4f4e6 100644
+--- a/autoware_launch/config/system/component_state_monitor/topics.yaml
++++ b/autoware_launch/config/system/component_state_monitor/topics.yaml
+@@ -41,9 +41,9 @@
+   mode: [online, logging_simulation]
+   type: autonomous
+   args:
+-    node_name_suffix: pose_twist_fusion_filter_pose
+-    topic: /localization/pose_twist_fusion_filter/pose
+-    topic_type: geometry_msgs/msg/PoseStamped
++    node_name_suffix: kinematic_state
++    topic: /localization/kinematic_state
++    topic_type: nav_msgs/msg/Odometry
+     best_effort: false
+     transient_local: false
+     warn_rate: 5.0
+@@ -150,9 +150,9 @@
+     topic_type: autoware_vehicle_msgs/msg/VelocityReport
+     best_effort: false
+     transient_local: false
+-    warn_rate: 5.0
+-    error_rate: 1.0
+-    timeout: 1.0
++    warn_rate: 1.0
++    error_rate: 0.5
++    timeout: 2.0
+ 
+ - module: vehicle
+   mode: [online, logging_simulation, planning_simulation]
+@@ -190,6 +190,6 @@
+     child_frame_id: base_link
+     best_effort: false
+     transient_local: false
+-    warn_rate: 5.0
+-    error_rate: 1.0
+-    timeout: 1.0
++    warn_rate: 1.0
++    error_rate: 0.2
++    timeout: 3.0
+diff --git a/autoware_launch/config/system/diagnostics/autoware-main.yaml b/autoware_launch/config/system/diagnostics/autoware-main.yaml
+index 3415244..626788a 100644
+--- a/autoware_launch/config/system/diagnostics/autoware-main.yaml
++++ b/autoware_launch/config/system/diagnostics/autoware-main.yaml
+@@ -8,22 +8,6 @@ files:
+   - { path: $(dirname)/vehicle.yaml }
+ 
+ units:
+-  - path: /autoware/modes/local
+-    type: and
+-    list:
+-      - { type: link, link: /autoware/vehicle }
+-      - { type: link, link: /autoware/system }
+-      - { type: link, link: /autoware/control/local }
+-      - { type: link, link: /adapi/mrm_request/delegate }
+-
+-  - path: /autoware/modes/remote
+-    type: and
+-    list:
+-      - { type: link, link: /autoware/vehicle }
+-      - { type: link, link: /autoware/system }
+-      - { type: link, link: /autoware/control/remote }
+-      - { type: link, link: /adapi/mrm_request/delegate }
+-
+   - path: /autoware/modes/stop
+     type: and
+     list:
+@@ -41,39 +25,6 @@ units:
+       - { type: link, link: /autoware/system }
+       - { type: link, link: /adapi/mrm_request/delegate }
+ 
+-  - path: /autoware/modes/pull_over
+-    type: and
+-    list:
+-      - { type: link, link: /autoware/map }
+-      - { type: link, link: /autoware/localization }
+-      - { type: link, link: /autoware/planning }
+-      - { type: link, link: /autoware/perception }
+-      - { type: link, link: /autoware/control }
+-      - { type: link, link: /autoware/vehicle }
+-      - { type: link, link: /autoware/system }
+-
+-  - path: /autoware/modes/comfortable_stop
+-    type: and
+-    list:
+-      - { type: link, link: /autoware/map }
+-      - { type: link, link: /autoware/localization }
+-      - { type: link, link: /autoware/planning }
+-      - { type: link, link: /autoware/perception }
+-      - { type: link, link: /autoware/control }
+-      - { type: link, link: /autoware/vehicle }
+-      - { type: link, link: /autoware/system }
+-
+-  - path: /autoware/modes/emergency_stop
+-    type: and
+-    list:
+-      - { type: link, link: /autoware/vehicle }
+-      - { type: link, link: /autoware/system }
+-
+-  - path: /autoware/debug/tools
+-    type: and
+-    list:
+-      - { type: link, link: /autoware/system/service_log_checker }
+-
+   - path: /adapi/mrm_request/delegate
+     type: diag
+     node: /adapi/node/mrm_request
+diff --git a/autoware_launch/config/system/diagnostics/control.yaml b/autoware_launch/config/system/diagnostics/control.yaml
+index 7a12d5a..f86927c 100644
+--- a/autoware_launch/config/system/diagnostics/control.yaml
++++ b/autoware_launch/config/system/diagnostics/control.yaml
+@@ -5,27 +5,22 @@ units:
+       - { type: link, link: /autoware/control/topic_rate_check/trajectory_follower }
+       - { type: link, link: /autoware/control/topic_rate_check/control_command }
+       - { type: link, link: /autoware/control/node_alive_monitoring/command_gate }
+-      - { type: link, link: /autoware/control/emergency_braking }
+-      - { type: link, link: /autoware/control/performance_monitoring/lane_departure }
+       - { type: link, link: /autoware/control/performance_monitoring/control_state }
+ 
+   - path: /autoware/control/node_alive_monitoring/command_gate
+     type: or
+     list:
+       - { type: link, link: /autoware/control/node_alive_monitoring/vehicle_cmd_gate }
+-      - { type: link, link: /autoware/control/node_alive_monitoring/control_command_gate }
+ 
+   - path: /autoware/control/local
+     type: and
+     list:
+       - { type: link, link: /autoware/control/topic_rate_check/external_cmd_selector }
+-      - { type: link, link: /autoware/control/topic_rate_check/external_cmd_converter }
+ 
+   - path: /autoware/control/remote
+     type: and
+     list:
+       - { type: link, link: /autoware/control/topic_rate_check/external_cmd_selector }
+-      - { type: link, link: /autoware/control/topic_rate_check/external_cmd_converter }
+ 
+   - path: /autoware/control/topic_rate_check/trajectory_follower
+     type: diag
+@@ -42,21 +37,6 @@ units:
+     node: vehicle_cmd_gate
+     name: heartbeat
+ 
+-  - path: /autoware/control/node_alive_monitoring/control_command_gate
+-    type: diag
+-    node: control_command_gate
+-    name: timeout_output
+-
+-  - path: /autoware/control/emergency_braking
+-    type: diag
+-    node: autonomous_emergency_braking
+-    name: aeb_emergency_stop
+-
+-  - path: /autoware/control/performance_monitoring/lane_departure
+-    type: diag
+-    node: lane_departure_checker_node
+-    name: lane_departure
+-
+   - path: /autoware/control/performance_monitoring/control_state
+     type: diag
+     node: controller_node_exe
+@@ -67,7 +47,3 @@ units:
+     node: external_cmd_selector
+     name: heartbeat
+ 
+-  - path: /autoware/control/topic_rate_check/external_cmd_converter
+-    type: diag
+-    node: external_cmd_converter
+-    name: remote_control_topic_status
+diff --git a/autoware_launch/config/system/diagnostics/dummy_diag_publisher.param.yaml b/autoware_launch/config/system/diagnostics/dummy_diag_publisher.param.yaml
+index 0ed824d..a56148f 100644
+--- a/autoware_launch/config/system/diagnostics/dummy_diag_publisher.param.yaml
++++ b/autoware_launch/config/system/diagnostics/dummy_diag_publisher.param.yaml
+@@ -29,7 +29,7 @@
+       "localization: ekf_localizer": default
+ 
+       ## /autoware/localization/topic_rate_check/pose_twist_fusion
+-      "topic_state_monitor_pose_twist_fusion_filter_pose: localization_topic_status": default
++      "topic_state_monitor_kinematic_state: localization_topic_status": default
+ 
+       # perception
+       ## /autoware/perception/topic_rate_check/pointcloud
+diff --git a/autoware_launch/config/system/diagnostics/localization.yaml b/autoware_launch/config/system/diagnostics/localization.yaml
+index ff9699e..9ce467b 100644
+--- a/autoware_launch/config/system/diagnostics/localization.yaml
++++ b/autoware_launch/config/system/diagnostics/localization.yaml
+@@ -6,25 +6,17 @@ units:
+         link: /autoware/localization/state
+       - type: and
+         list:
+-          - { type: link, link: /autoware/localization/topic_rate_check/transform }
+-          - { type: link, link: /autoware/localization/topic_rate_check/pose_twist_fusion }
++          - { type: link, link: /autoware/localization/topic_rate_check/kinematic_state }
+           - { type: link, link: /autoware/localization/scan_matching_status }
+-          - { type: link, link: /autoware/localization/accuracy }
+-          - { type: link, link: /autoware/localization/sensor_fusion_status }
+ 
+   - path: /autoware/localization/state
+     type: diag
+     node: /adapi/node/localization
+     name: state
+ 
+-  - path: /autoware/localization/topic_rate_check/transform
++  - path: /autoware/localization/topic_rate_check/kinematic_state
+     type: diag
+-    node: topic_state_monitor_transform_map_to_base_link
+-    name: localization_topic_status
+-
+-  - path: /autoware/localization/topic_rate_check/pose_twist_fusion
+-    type: diag
+-    node: topic_state_monitor_pose_twist_fusion_filter_pose
++    node: topic_state_monitor_kinematic_state
+     name: localization_topic_status
+ 
+   - path: /autoware/localization/scan_matching_status
+@@ -32,11 +24,6 @@ units:
+     node: ndt_scan_matcher
+     name: scan_matching_status
+ 
+-  - path: /autoware/localization/accuracy
+-    type: diag
+-    node: localization_error_monitor
+-    name: ellipse_error_status
+-
+   - path: /autoware/localization/sensor_fusion_status
+     type: diag
+     node: localization
+diff --git a/autoware_launch/config/system/diagnostics/perception.yaml b/autoware_launch/config/system/diagnostics/perception.yaml
+index 24e3c4e..4379033 100644
+--- a/autoware_launch/config/system/diagnostics/perception.yaml
++++ b/autoware_launch/config/system/diagnostics/perception.yaml
+@@ -3,7 +3,6 @@ units:
+     type: and
+     list:
+       - { type: link, link: /autoware/perception/topic_rate_check/objects }
+-      - { type: link, link: /autoware/perception/topic_rate_check/pointcloud }
+ 
+   - path: /autoware/perception/topic_rate_check/objects
+     type: diag
+diff --git a/autoware_launch/config/system/diagnostics/system.yaml b/autoware_launch/config/system/diagnostics/system.yaml
+index b96a1bc..fdbc05a 100644
+--- a/autoware_launch/config/system/diagnostics/system.yaml
++++ b/autoware_launch/config/system/diagnostics/system.yaml
+@@ -10,18 +10,12 @@ units:
+     type: or
+     list:
+       - { type: link, link: /autoware/system/emergency_stop_operation/vehicle_cmd_gate }
+-      - { type: link, link: /autoware/system/emergency_stop_operation/control_command_gate }
+ 
+   - path: /autoware/system/duplicated_node_checker
+     type: diag
+     node: duplicated_node_checker
+     name: duplicated_node_checker
+ 
+-  - path: /autoware/system/service_log_checker
+-    type: diag
+-    node: service_log_checker
+-    name: response_status
+-
+   - path: /autoware/system/topic_rate_check/emergency_control_command
+     type: diag
+     node: topic_state_monitor_system_emergency_control_cmd
+@@ -31,8 +25,3 @@ units:
+     type: diag
+     node: vehicle_cmd_gate
+     name: emergency_stop_operation
+-
+-  - path: /autoware/system/emergency_stop_operation/control_command_gate
+-    type: diag
+-    node: control_command_gate
+-    name: timeout_builtin
+diff --git a/autoware_launch/config/system/diagnostics/vehicle.yaml b/autoware_launch/config/system/diagnostics/vehicle.yaml
+index e040e3c..edd21f2 100644
+--- a/autoware_launch/config/system/diagnostics/vehicle.yaml
++++ b/autoware_launch/config/system/diagnostics/vehicle.yaml
+@@ -3,14 +3,9 @@ units:
+     type: and
+     list:
+       - { type: link, link: /autoware/vehicle/topic_rate_check/velocity }
+-      - { type: link, link: /autoware/vehicle/topic_rate_check/steering }
+ 
+   - path: /autoware/vehicle/topic_rate_check/velocity
+     type: diag
+     node: topic_state_monitor_vehicle_status_velocity_status
+     name: vehicle_topic_status
+ 
+-  - path: /autoware/vehicle/topic_rate_check/steering
+-    type: diag
+-    node: topic_state_monitor_vehicle_status_steering_status
+-    name: vehicle_topic_status
+diff --git a/autoware_launch/launch/autoware.launch.xml b/autoware_launch/launch/autoware.launch.xml
+index 184aa7e..a991f25 100644
+--- a/autoware_launch/launch/autoware.launch.xml
++++ b/autoware_launch/launch/autoware.launch.xml
+@@ -45,6 +45,22 @@
+   <arg name="rviz_respawn" default="true"/>
+   <!-- Perception -->
+   <arg name="perception_mode" default="lidar" description="select perception mode. camera_lidar_radar_fusion, camera_lidar_fusion, lidar_radar_fusion, lidar, radar"/>
++  <arg name="lidar_detection_model" default="centerpoint" description="lidar detection model"/>
++  <arg name="use_traffic_light_recognition" default="true" description="use traffic light recognition module"/>
++  <arg name="use_empty_dynamic_object_publisher" default="false" description="publish stable empty objects instead of launching object recognition"/>
++  <arg name="use_irregular_object_detector" default="true" description="enable pipeline for small unknown object detection"/>
++  <arg name="use_low_intensity_cluster_filter" default="true" description="launch low_intensity_cluster_filter in clustering"/>
++  <arg name="use_perception_analytics_publisher" default="true" description="launch perception analytics publisher"/>
++  <arg name="use_detection_by_tracker" default="true" description="launch detection_by_tracker function"/>
++  <arg name="use_object_filter" default="true" description="launch object filter to filter-out detected object"/>
++  <arg name="use_object_validator" default="true" description="use obstacle_pointcloud based object validator"/>
++  <arg name="use_multi_channel_tracker_merger" default="true" description="use multi channel tracker merger"/>
++  <arg name="downsample_perception_common_pointcloud" default="false" description="downsample perception input pointcloud"/>
++  <arg name="common_downsample_voxel_size_x" default="0.05"/>
++  <arg name="common_downsample_voxel_size_y" default="0.05"/>
++  <arg name="common_downsample_voxel_size_z" default="0.05"/>
++  <arg name="use_obstacle_segmentation_single_frame_filter" default="false" description="use single frame filter at the ground segmentation"/>
++  <arg name="use_obstacle_segmentation_time_series_filter" default="true" description="use time series filter at the ground segmentation"/>
+   <arg name="traffic_light_recognition/use_high_accuracy_detection" default="true" description="enable to use high accuracy detection for traffic light recognition"/>
+   <!-- Auto mode setting-->
+   <arg name="enable_all_modules_auto_mode" default="false" description="enable all module's auto mode"/>
+@@ -103,6 +119,23 @@
+     <include file="$(find-pkg-share autoware_launch)/launch/components/tier4_perception_component.launch.xml">
+       <arg name="data_path" value="$(var data_path)"/>
+       <arg name="pointcloud_container_name" value="$(var pointcloud_container_name)"/>
++      <arg name="perception_mode" value="$(var perception_mode)"/>
++      <arg name="lidar_detection_model" value="$(var lidar_detection_model)"/>
++      <arg name="use_traffic_light_recognition" value="$(var use_traffic_light_recognition)"/>
++      <arg name="use_empty_dynamic_object_publisher" value="$(var use_empty_dynamic_object_publisher)"/>
++      <arg name="use_irregular_object_detector" value="$(var use_irregular_object_detector)"/>
++      <arg name="use_low_intensity_cluster_filter" value="$(var use_low_intensity_cluster_filter)"/>
++      <arg name="use_perception_analytics_publisher" value="$(var use_perception_analytics_publisher)"/>
++      <arg name="use_detection_by_tracker" value="$(var use_detection_by_tracker)"/>
++      <arg name="use_object_filter" value="$(var use_object_filter)"/>
++      <arg name="use_object_validator" value="$(var use_object_validator)"/>
++      <arg name="use_multi_channel_tracker_merger" value="$(var use_multi_channel_tracker_merger)"/>
++      <arg name="downsample_perception_common_pointcloud" value="$(var downsample_perception_common_pointcloud)"/>
++      <arg name="common_downsample_voxel_size_x" value="$(var common_downsample_voxel_size_x)"/>
++      <arg name="common_downsample_voxel_size_y" value="$(var common_downsample_voxel_size_y)"/>
++      <arg name="common_downsample_voxel_size_z" value="$(var common_downsample_voxel_size_z)"/>
++      <arg name="use_obstacle_segmentation_single_frame_filter" value="$(var use_obstacle_segmentation_single_frame_filter)"/>
++      <arg name="use_obstacle_segmentation_time_series_filter" value="$(var use_obstacle_segmentation_time_series_filter)"/>
+     </include>
+   </group>
+ 
+@@ -119,7 +152,7 @@
+     <!-- Relay node for trajectory topic -->
+     <!-- This is a temporary addition for migration purposes. -->
+     <!-- https://github.com/orgs/autowarefoundation/discussions/5033#discussioncomment-13704802 -->
+-    <node pkg="topic_tools" exec="relay" name="trajectory_relay">
++    <node pkg="topic_tools" exec="relay" name="autoware_trajectory_relay">
+       <param name="input_topic" value="/planning/trajectory"/>
+       <param name="output_topic" value="/planning/scenario_planning/trajectory"/>
+     </node>
+diff --git a/autoware_launch/launch/components/tier4_perception_component.launch.xml b/autoware_launch/launch/components/tier4_perception_component.launch.xml
+index fe6d8fc..b2e3485 100644
+--- a/autoware_launch/launch/components/tier4_perception_component.launch.xml
++++ b/autoware_launch/launch/components/tier4_perception_component.launch.xml
+@@ -40,6 +40,7 @@
+   <arg name="use_detection_by_tracker" default="true" description="launch detection_by_tracker function"/>
+   <arg name="use_radar_tracking_fusion" default="true" description="if true, radar objects are merged in tracking module. Otherwise, radar objects are merged in detection module."/>
+   <arg name="use_object_filter" default="true" description="launch object filter to filter-out detected object"/>
++  <arg name="use_object_validator" default="true" description="use obstacle_pointcloud based object validator"/>
+   <arg name="use_obstacle_segmentation_single_frame_filter" default="false" description="use single frame filter at the ground segmentation"/>
+   <arg name="use_obstacle_segmentation_time_series_filter" default="true" description="use time series filter at the ground segmentation"/>
+   <arg name="segmentation_pointcloud_fusion_camera_ids" default="[0,2,4]" description="list of camera ids used for segmentation_pointcloud_fusion node, mainly using front camera"/>
+@@ -50,6 +51,10 @@
+ 
+   <arg name="occupancy_grid_map_method" default="pointcloud_based" description="options: pointcloud_based, laserscan_based, multi_lidar_pointcloud_based"/>
+   <arg name="occupancy_grid_map_updater" default="binary_bayes_filter" description="options: binary_bayes_filter"/>
++  <arg name="downsample_perception_common_pointcloud" default="false" description="downsample perception input pointcloud"/>
++  <arg name="common_downsample_voxel_size_x" default="0.05"/>
++  <arg name="common_downsample_voxel_size_y" default="0.05"/>
++  <arg name="common_downsample_voxel_size_z" default="0.05"/>
+   <arg name="detected_objects_filter_method" default="lanelet_filter" description="options: lanelet_filter, position_filter"/>
+   <arg name="detected_objects_validation_method" default="obstacle_pointcloud" description="options: obstacle_pointcloud, occupancy_grid (must be used with laserscan_based_occupancy_grid_map)"/>
+   <arg name="data_path" default="$(env HOME)/autoware_data" description="packages data and artifacts directory path"/>
+@@ -98,6 +103,7 @@
+     <arg name="use_detection_by_tracker" value="$(var use_detection_by_tracker)"/>
+     <arg name="use_radar_tracking_fusion" value="$(var use_radar_tracking_fusion)"/>
+     <arg name="use_object_filter" value="$(var use_object_filter)"/>
++    <arg name="use_object_validator" value="$(var use_object_validator)"/>
+     <arg name="objects_filter_method" value="$(var detected_objects_filter_method)"/>
+     <arg name="objects_validation_method" value="$(var detected_objects_validation_method)"/>
+     <arg name="use_obstacle_segmentation_single_frame_filter" value="$(var use_obstacle_segmentation_single_frame_filter)"/>
+@@ -105,6 +111,10 @@
+     <arg name="segmentation_pointcloud_fusion_camera_ids" value="$(var segmentation_pointcloud_fusion_camera_ids)"/>
+     <arg name="use_camera_vru_detector" value="$(var use_camera_vru_detector)"/>
+     <arg name="camera_vru_detector_rois_ids" value="$(var camera_vru_detector_rois_ids)"/>
++    <arg name="downsample_perception_common_pointcloud" value="$(var downsample_perception_common_pointcloud)"/>
++    <arg name="common_downsample_voxel_size_x" value="$(var common_downsample_voxel_size_x)"/>
++    <arg name="common_downsample_voxel_size_y" value="$(var common_downsample_voxel_size_y)"/>
++    <arg name="common_downsample_voxel_size_z" value="$(var common_downsample_voxel_size_z)"/>
+ 
+     <arg name="camera_2d_detector/model_path" value="$(var camera_2d_detector/model_path)"/>
+     <arg name="camera_2d_detector/label_path" value="$(var camera_2d_detector/label_path)"/>
+diff --git a/autoware_launch/launch/components/tier4_planning_component.launch.xml b/autoware_launch/launch/components/tier4_planning_component.launch.xml
+index f4e24ad..ee7d320 100644
+--- a/autoware_launch/launch/components/tier4_planning_component.launch.xml
++++ b/autoware_launch/launch/components/tier4_planning_component.launch.xml
+@@ -30,6 +30,7 @@
+     <!-- Input topic parameters -->
+     <arg name="input_objects_topic_name" value="$(var planning_input_objects_topic_name)"/>
+     <arg name="input_pointcloud_topic_name" value="$(var planning_input_pointcloud_topic_name)"/>
++    <arg name="launch_planning_evaluator" value="$(var launch_planning_evaluator)"/>
+ 
+     <!-- common -->
+     <arg name="common_config_path" value="$(find-pkg-share autoware_launch)/config/planning/scenario_planning/common"/>
+diff --git a/tier4_universe_launch/tier4_perception_launch/launch/obstacle_segmentation/ground_segmentation/ground_segmentation.launch.py b/tier4_universe_launch/tier4_perception_launch/launch/obstacle_segmentation/ground_segmentation/ground_segmentation.launch.py
+index d6bf20c..bf25bfb 100644
+--- a/tier4_universe_launch/tier4_perception_launch/launch/obstacle_segmentation/ground_segmentation/ground_segmentation.launch.py
++++ b/tier4_universe_launch/tier4_perception_launch/launch/obstacle_segmentation/ground_segmentation/ground_segmentation.launch.py
+@@ -647,10 +647,7 @@ def generate_launch_description():
+     )
+     add_launch_arg(
+         "cuda_ground_segmentation_node_param_path",
+-        [
+-            FindPackageShare("autoware_ground_segmentation_cuda"),
+-            "/config/cuda_scan_ground_segmentation_filter.param.yaml",
+-        ],
++        "cuda_scan_ground_segmentation_filter.param.yaml",
+     )
+ 
+     set_container_executable = SetLaunchConfiguration(
+diff --git a/tier4_universe_launch/tier4_planning_launch/launch/planning.launch.xml b/tier4_universe_launch/tier4_planning_launch/launch/planning.launch.xml
+index a1c14ee..e1716ef 100644
+--- a/tier4_universe_launch/tier4_planning_launch/launch/planning.launch.xml
++++ b/tier4_universe_launch/tier4_planning_launch/launch/planning.launch.xml
+@@ -15,6 +15,7 @@
+   <arg name="enable_all_modules_auto_mode"/>
+   <arg name="is_simulation"/>
+   <arg name="launch_remaining_distance_time_calculator" default="false"/>
++  <arg name="launch_planning_evaluator" default="true"/>
+   <!-- Input topic parameters -->
+   <arg name="input_objects_topic_name"/>
+   <arg name="input_pointcloud_topic_name"/>
+@@ -64,7 +65,7 @@
+     </group>
+ 
+     <!-- planning evaluator -->
+-    <group>
++    <group if="$(var launch_planning_evaluator)">
+       <include file="$(find-pkg-share autoware_planning_evaluator)/launch/planning_evaluator.launch.xml"/>
+     </group>
+ 
+diff --git a/tier4_universe_launch/tier4_system_launch/launch/system.launch.xml b/tier4_universe_launch/tier4_system_launch/launch/system.launch.xml
+index ba82283..0cb07c8 100644
+--- a/tier4_universe_launch/tier4_system_launch/launch/system.launch.xml
++++ b/tier4_universe_launch/tier4_system_launch/launch/system.launch.xml
+@@ -36,7 +36,7 @@
+   <arg name="change_operation_mode_srv" default="/system/operation_mode/change_operation_mode"/>
+   <arg name="change_autoware_control_srv" default="/system/operation_mode/change_autoware_control"/>
+ 
+-  <let name="sensor_launch_pkg" value="$(find-pkg-share $(var sensor_model)_launch)"/>
++  <let name="sensor_launch_pkg" value="$(env AUTOWARE_ROOT)/src/launcher/autoware_launch/sensor_kit/sample_sensor_kit_launch/sample_sensor_kit_launch"/>
+ 
+   <!-- Dummy Diag Publisher -->
+   <arg name="launch_rqt_reconfigure" default="false"/>
+diff --git a/autoware_launch/config/planning/preset/pb2025_lightweight_preset.yaml b/autoware_launch/config/planning/preset/pb2025_lightweight_preset.yaml
+new file mode 100644
+index 0000000..15aa930
+--- /dev/null
++++ b/autoware_launch/config/planning/preset/pb2025_lightweight_preset.yaml
+@@ -0,0 +1,151 @@
++launch:
++  - arg:
++      name: behavior_path_planner_type
++      default: behavior_path_planner
++
++  # Keep the minimum lane-driving path generation path for PB2025 route tests.
++  - arg:
++      name: launch_static_obstacle_avoidance
++      default: "false"
++  - arg:
++      name: launch_avoidance_by_lane_change_module
++      default: "false"
++  - arg:
++      name: launch_dynamic_obstacle_avoidance
++      default: "false"
++  - arg:
++      name: launch_sampling_planner_module
++      default: "false"
++  - arg:
++      name: launch_lane_change_right_module
++      default: "false"
++  - arg:
++      name: launch_lane_change_left_module
++      default: "false"
++  - arg:
++      name: launch_external_request_lane_change_right_module
++      default: "false"
++  - arg:
++      name: launch_external_request_lane_change_left_module
++      default: "false"
++  - arg:
++      name: launch_goal_planner_module
++      default: "false"
++  - arg:
++      name: launch_start_planner_module
++      default: "false"
++  - arg:
++      name: launch_side_shift_module
++      default: "false"
++  - arg:
++      name: launch_bidirectional_traffic_module
++      default: "false"
++
++  # Disable behavior-velocity scene modules that need perception/traffic inputs.
++  - arg:
++      name: launch_crosswalk_module
++      default: "false"
++  - arg:
++      name: launch_walkway_module
++      default: "false"
++  - arg:
++      name: launch_traffic_light_module
++      default: "false"
++  - arg:
++      name: launch_intersection_module
++      default: "false"
++  - arg:
++      name: launch_roundabout_module
++      default: "false"
++  - arg:
++      name: launch_merge_from_private_module
++      default: "false"
++  - arg:
++      name: launch_blind_spot_module
++      default: "false"
++  - arg:
++      name: launch_detection_area_module
++      default: "false"
++  - arg:
++      name: launch_virtual_traffic_light_module
++      default: "false"
++  - arg:
++      name: launch_no_stopping_area_module
++      default: "false"
++  - arg:
++      name: launch_stop_line_module
++      default: "false"
++  - arg:
++      name: launch_occlusion_spot_module
++      default: "false"
++  - arg:
++      name: launch_speed_bump_module
++      default: "false"
++  - arg:
++      name: launch_no_drivable_lane_module
++      default: "false"
++
++  - arg:
++      name: motion_path_smoother_type
++      default: none
++  - arg:
++      name: motion_path_planner_type
++      default: path_optimizer
++
++  - arg:
++      name: launch_obstacle_stop_module
++      default: "false"
++  - arg:
++      name: launch_obstacle_slow_down_module
++      default: "false"
++  - arg:
++      name: launch_obstacle_cruise_module
++      default: "false"
++  - arg:
++      name: launch_dynamic_obstacle_stop_module
++      default: "false"
++  - arg:
++      name: launch_out_of_lane_module
++      default: "false"
++  - arg:
++      name: launch_obstacle_velocity_limiter_module
++      default: "false"
++  - arg:
++      name: launch_run_out_module
++      default: "false"
++  - arg:
++      name: launch_boundary_departure_prevention_module
++      default: "false"
++  - arg:
++      name: launch_road_user_stop_module
++      default: "false"
++
++  - arg:
++      name: velocity_smoother_type
++      default: Analytical
++  - arg:
++      name: launch_surround_obstacle_checker
++      default: "false"
++  - arg:
++      name: launch_parking_module
++      default: "false"
++
++  - arg:
++      name: launch_latency_checker
++      default: "true"
++  - arg:
++      name: launch_trajectory_checker
++      default: "true"
++  - arg:
++      name: launch_intersection_collision_checker
++      default: "false"
++  - arg:
++      name: launch_rear_collision_checker
++      default: "false"
++
++  - arg:
++      name: launch_remaining_distance_time_calculator
++      default: "false"
++  - arg:
++      name: launch_planning_evaluator
++      default: "false"
+diff --git a/autoware_launch/config/control/preset/pb2025_lightweight_preset.yaml b/autoware_launch/config/control/preset/pb2025_lightweight_preset.yaml
+new file mode 100644
+index 0000000..ebe102a
+--- /dev/null
++++ b/autoware_launch/config/control/preset/pb2025_lightweight_preset.yaml
+@@ -0,0 +1,33 @@
++launch:
++  - arg:
++      name: trajectory_follower_mode
++      default: trajectory_follower_node
++
++  - arg:
++      name: launch_external_cmd_selector
++      default: "true"
++  - arg:
++      name: launch_external_cmd_converter
++      default: "false"
++
++  - arg:
++      name: launch_lane_departure_checker
++      default: "false"
++  - arg:
++      name: launch_control_validator
++      default: "true"
++  - arg:
++      name: launch_autonomous_emergency_braking
++      default: "false"
++  - arg:
++      name: launch_collision_detector
++      default: "false"
++  - arg:
++      name: launch_obstacle_collision_checker
++      default: "false"
++  - arg:
++      name: launch_predicted_path_checker
++      default: "false"
++  - arg:
++      name: launch_control_evaluator
++      default: "false"

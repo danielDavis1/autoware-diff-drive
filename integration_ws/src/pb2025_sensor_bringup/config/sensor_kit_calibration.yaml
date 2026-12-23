@@ -1,0 +1,16 @@
+frames:
+  base_frame: base_link
+  livox_frame: livox_frame
+  gps_frame: gps_link
+  camera_frame: camera_link
+
+transforms:
+  gps:
+    xyz: [0.0, 0.0, 0.0]
+    rpy: [0.0, 0.0, 0.0]
+  livox:
+    xyz: [0.0, 0.0, 0.0]
+    rpy: [0.0, 0.0, 0.0]
+  camera:
+    xyz: [0.0, 0.0, 0.0]
+    rpy: [0.0, 0.0, 0.0]
